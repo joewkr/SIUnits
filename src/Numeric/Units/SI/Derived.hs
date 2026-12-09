@@ -1,5 +1,6 @@
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE TypeOperators #-}
+{-# LANGUAGE NoStarIsType #-}
 module Numeric.Units.SI.Derived where
 
 import Numeric.Units.SI.Base

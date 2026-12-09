@@ -11,6 +11,7 @@
 {-# LANGUAGE TypeOperators #-}
 {-# LANGUAGE UndecidableInstances #-}
 {-# LANGUAGE FlexibleContexts #-}
+{-# LANGUAGE NoStarIsType #-}
 module Numeric.Units.SI(
       module Numeric.Units.SI.Base
     , module Numeric.Units.SI.Derived
@@ -38,7 +39,7 @@ module Numeric.Units.SI(
     , u ) where
 
 import Data.Singletons
-import Control.DeepSeq
+import Control.DeepSeq hiding (Unit)
 import GHC.Generics (Generic)
 import qualified Prelude as P
 import           Prelude (Bool(..))

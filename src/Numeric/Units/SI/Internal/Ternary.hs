@@ -7,11 +7,17 @@
 {-# LANGUAGE TypeInType #-}
 {-# LANGUAGE UndecidableInstances #-}
 
+{-# LANGUAGE StandaloneDeriving #-}
+{-# LANGUAGE TypeApplications #-}
+{-# LANGUAGE StandaloneKindSignatures #-}
+
 module Numeric.Units.SI.Internal.Ternary where
 
+import Data.Singletons.Base.TH
 import Data.Singletons.TH hiding (If, Min)
 import Language.Haskell.TH.Quote
 import Language.Haskell.TH.Syntax
+import Text.Show.Singletons
 
 $(singletons [d|
   data Ternary where

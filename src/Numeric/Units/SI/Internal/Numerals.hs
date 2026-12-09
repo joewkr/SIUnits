@@ -6,6 +6,7 @@
 {-# LANGUAGE ScopedTypeVariables #-}
 {-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE QuasiQuotes #-}
+{-# LANGUAGE NoStarIsType #-}
 
 module Numeric.Units.SI.Internal.Numerals(Exp, If, ComputeIrreducible, Negate,
     PZ, Strip, toInt,
@@ -13,6 +14,7 @@ module Numeric.Units.SI.Internal.Numerals(Exp, If, ComputeIrreducible, Negate,
     M1, M2, M3, M4, M5, M6, M7, M8, M9, M12, M15, M18, M21, M24,
     type(%), type(.+.), type(.*.), type(.-.), type(.>.)) where
 
+import Data.Singletons
 import Numeric.Units.SI.Internal.Boolean
 import Numeric.Units.SI.Internal.Ternary
 
