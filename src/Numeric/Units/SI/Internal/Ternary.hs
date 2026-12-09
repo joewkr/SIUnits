@@ -1,31 +1,63 @@
+{-# LANGUAGE BangPatterns #-}
+{-# LANGUAGE DataKinds #-}
 {-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE GADTs #-}
-{-# LANGUAGE InstanceSigs #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 {-# LANGUAGE TemplateHaskell #-}
-{-# LANGUAGE TypeFamilies #-}
-{-# LANGUAGE TypeInType #-}
-{-# LANGUAGE UndecidableInstances #-}
-
-{-# LANGUAGE StandaloneDeriving #-}
 {-# LANGUAGE TypeApplications #-}
-{-# LANGUAGE StandaloneKindSignatures #-}
+{-# LANGUAGE TypeFamilies #-}
+{-# LANGUAGE UndecidableInstances #-}
 
 module Numeric.Units.SI.Internal.Ternary where
 
-import Data.Singletons.Base.TH
-import Data.Singletons.TH hiding (If, Min)
 import Language.Haskell.TH.Quote
 import Language.Haskell.TH.Syntax
-import Text.Show.Singletons
+import Data.Proxy
 
-$(singletons [d|
-  data Ternary where
-    TBot :: Ternary
-    TZ :: Ternary -> Ternary
-    T1 :: Ternary -> Ternary
-    TJ :: Ternary -> Ternary deriving Show
-  |])
+data Ternary where
+  TBot :: Ternary
+  TZ :: Ternary -> Ternary
+  T1 :: Ternary -> Ternary
+  TJ :: Ternary -> Ternary deriving Show
+
+data STernary (t :: Ternary) where
+  STBot :: STernary TBot
+  STZ   :: STernary t -> STernary (TZ t)
+  ST1   :: STernary t -> STernary (T1 t)
+  STJ   :: STernary t -> STernary (TJ t)
+
+class KnownTernary (t :: Ternary) where
+  ternarySing :: STernary t
+
+instance KnownTernary TBot where
+  {-# INLINE ternarySing #-}
+  ternarySing = STBot
+
+instance KnownTernary t => KnownTernary (TZ t) where
+  {-# INLINE ternarySing #-}
+  ternarySing = STZ ternarySing
+
+instance KnownTernary t => KnownTernary (T1 t) where
+  {-# INLINE ternarySing #-}
+  ternarySing = ST1 ternarySing
+
+instance KnownTernary t => KnownTernary (TJ t) where
+  {-# INLINE ternarySing #-}
+  ternarySing = STJ ternarySing
+
+fromTernary :: forall (t :: Ternary). KnownTernary t => Proxy t -> Int
+fromTernary _ = toInt $ ternarySing @t
+
+{-# INLINE toInt #-}
+toInt :: forall (t :: Ternary). STernary t -> Int
+toInt = go 0 1
+  where
+    go :: forall (t :: Ternary). Int -> Int -> STernary t -> Int
+    go !res !base s = case s of
+      STBot -> res
+      STZ rest -> go res (base*3) rest
+      ST1 rest -> go (res + base) (base*3) rest
+      STJ rest -> go (res - base) (base*3) rest
 
 ternary :: QuasiQuoter
 ternary = QuasiQuoter {

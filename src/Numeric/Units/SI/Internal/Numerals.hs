@@ -9,12 +9,11 @@
 {-# LANGUAGE NoStarIsType #-}
 
 module Numeric.Units.SI.Internal.Numerals(Exp, If, ComputeIrreducible, Negate,
-    PZ, Strip, toInt,
+    PZ, Strip, fromTernary, KnownTernary(..),
     P1, P2, P3, P4, P5, P6, P7, P8, P9, P12, P15, P18, P21, P24,
     M1, M2, M3, M4, M5, M6, M7, M8, M9, M12, M15, M18, M21, M24,
     type(%), type(.+.), type(.*.), type(.-.), type(.>.)) where
 
-import Data.Singletons
 import Numeric.Units.SI.Internal.Boolean
 import Numeric.Units.SI.Internal.Ternary
 
@@ -211,13 +210,3 @@ type family FI (x :: Ternary) (y :: Ternary) :: Ternary where
     FI ('TJ x) ('T1 y) = 'TZ (FI (x + Min' (Opp x) y) ('T1 y)) + FI (Min ('TJ x) ('TJ (Opp y))) (x + y)
     FI ('TJ x) ('TJ y) = 'TZ (FI (x - Min'' x y) ('TJ y)) + FI (Min ('TJ x) ('TJ y)) (x - y)
 
-{-# INLINE toInt #-}
-toInt :: forall (tr :: Ternary). Sing tr -> Int
-toInt n = go 0 1 n
-  where
-    go :: forall (tr' :: Ternary). Int -> Int -> Sing tr' -> Int
-    go res base s = case s of
-      STBot -> res
-      STZ rest -> go res (base*3) rest
-      ST1 rest -> go (res + base) (base*3) rest
-      STJ rest -> go (res - base) (base*3) rest

@@ -38,7 +38,8 @@ module Numeric.Units.SI(
 
     , u ) where
 
-import Data.Singletons
+import Data.Proxy
+import Data.Type.Equality (type (~))
 import Control.DeepSeq hiding (Unit)
 import GHC.Generics (Generic)
 import qualified Prelude as P
@@ -101,52 +102,52 @@ type ReduxS (a1 :: Unit) (a2 :: Unit) = HasModifyingTag a1 `SelectMode` HasModif
 
 class SINum (a1 :: Unit) (a2 :: Unit) b (c :: ModifyingTagType) where
     (*) :: (c ~ HasModifyingTag (a1 * a2)
-         , SingI (Ttag (a1 * a2))) =>
+         , KnownTernary (Ttag (a1 * a2))) =>
         SI a1 b -> SI a2 b -> SI (TresM c a1 a2) b
 
     (+) :: (c ~ ReduxS a1 a2
          , (TresS c a1) ~ (TresS c a2)
-         , SingI (Ttag a1)
-         , SingI (Ttag a2)) =>
+         , KnownTernary (Ttag a1)
+         , KnownTernary (Ttag a2)) =>
         SI a1 b -> SI a2 b -> SI (TresS c a1) b
 
     (-) :: (c ~ ReduxS a1 a2
          , (TresS c a1) ~ (TresS c a2)
-         , SingI (Ttag a1)
-         , SingI (Ttag a2)) =>
+         , KnownTernary (Ttag a1)
+         , KnownTernary (Ttag a2)) =>
         SI a1 b -> SI a2 b -> SI (TresS c a1) b
 
 instance P.Fractional b => SINum a1 a2 b 'Submultiple where
     {-# INLINE (*) #-}
     (*) (SI l) (SI r) = SI (l P.* r P.* proxy)
       where
-        proxy = 10 P.^^ toInt (sing :: Sing (Strip (GetMultTag (a1 * a2))))
+        proxy = 10 P.^^ fromTernary (Proxy :: Proxy (Strip (GetMultTag (a1 * a2))))
     {-# INLINE (+) #-}
     (+) (SI l) (SI r) = SI (l P.* proxyL P.+ r P.* proxyR)
       where
-        proxyL = 10 P.^^ toInt (sing :: Sing (Strip (GetMultTag a1)))
-        proxyR = 10 P.^^ toInt (sing :: Sing (Strip (GetMultTag a2)))
+        proxyL = 10 P.^^ fromTernary (Proxy :: Proxy (Strip (GetMultTag a1)))
+        proxyR = 10 P.^^ fromTernary (Proxy :: Proxy (Strip (GetMultTag a2)))
     {-# INLINE (-) #-}
     (-) (SI l) (SI r) = SI (l P.* proxyL P.- r P.* proxyR)
       where
-        proxyL = 10 P.^^ toInt (sing :: Sing (Strip (GetMultTag a1)))
-        proxyR = 10 P.^^ toInt (sing :: Sing (Strip (GetMultTag a2)))
+        proxyL = 10 P.^^ fromTernary (Proxy :: Proxy (Strip (GetMultTag a1)))
+        proxyR = 10 P.^^ fromTernary (Proxy :: Proxy (Strip (GetMultTag a2)))
 
 instance P.Num b => SINum a1 a2 b 'Multiple where
     {-# INLINE (*) #-}
     (*) (SI l) (SI r) = SI (l P.* r P.* proxy)
       where
-        proxy = 10 P.^ toInt (sing :: Sing (Strip (GetMultTag (a1 * a2))))
+        proxy = 10 P.^ fromTernary (Proxy :: Proxy (Strip (GetMultTag (a1 * a2))))
     {-# INLINE (+) #-}
     (+) (SI l) (SI r) = SI (l P.* proxyL P.+ r P.* proxyR)
       where
-        proxyL = 10 P.^ toInt (sing :: Sing (Strip (GetMultTag a1)))
-        proxyR = 10 P.^ toInt (sing :: Sing (Strip (GetMultTag a2)))
+        proxyL = 10 P.^ fromTernary (Proxy :: Proxy (Strip (GetMultTag a1)))
+        proxyR = 10 P.^ fromTernary (Proxy :: Proxy (Strip (GetMultTag a2)))
     {-# INLINE (-) #-}
     (-) (SI l) (SI r) = SI (l P.* proxyL P.- r P.* proxyR)
       where
-        proxyL = 10 P.^ toInt (sing :: Sing (Strip (GetMultTag a1)))
-        proxyR = 10 P.^ toInt (sing :: Sing (Strip (GetMultTag a2)))
+        proxyL = 10 P.^ fromTernary (Proxy :: Proxy (Strip (GetMultTag a1)))
+        proxyR = 10 P.^ fromTernary (Proxy :: Proxy (Strip (GetMultTag a2)))
 
 instance P.Num b => SINum a1 a2 b 'None where
     {-# INLINE (*) #-}
@@ -159,20 +160,20 @@ instance P.Num b => SINum a1 a2 b 'None where
 
 class P.Fractional b => SIFractional (a1 :: Unit) (a2 :: Unit) b (c :: ModifyingTagType) where
     (/) :: (c ~ HasModifyingTag (a1 / a2)
-         , SingI (Ttag (a1 / a2))) =>
+         , KnownTernary (Ttag (a1 / a2))) =>
         SI a1 b -> SI a2 b -> SI (TresD c a1 a2) b
 
 instance P.Fractional b => SIFractional a1 a2 b 'Submultiple where
     {-# INLINE (/) #-}
     (/) (SI l) (SI r) = SI (l P./ r P.* proxy)
       where
-        proxy = 10 P.^^ toInt (sing :: Sing (Strip (GetMultTag (a1 / a2))))
+        proxy = 10 P.^^ fromTernary (Proxy :: Proxy (Strip (GetMultTag (a1 / a2))))
 
 instance P.Fractional b => SIFractional a1 a2 b 'Multiple where
     {-# INLINE (/) #-}
     (/) (SI l) (SI r) = SI (l P./ r P.* proxy)
       where
-        proxy = 10 P.^^ toInt (sing :: Sing (Strip (GetMultTag (a1 / a2))))
+        proxy = 10 P.^^ fromTernary (Proxy :: Proxy (Strip (GetMultTag (a1 / a2))))
 
 instance P.Fractional b => SIFractional a1 a2 b 'None where
     {-# INLINE (/) #-}
@@ -181,20 +182,20 @@ instance P.Fractional b => SIFractional a1 a2 b 'None where
 type ExpResType (p :: Bool) (a :: Unit) (e :: Exp) = If p (a ^ e) (I / a ^ e)
 class P.Fractional b => SIExp (a :: Unit) (p :: Bool) (e :: Exp) b (c :: ModifyingTagType) where
     (^) :: (c ~ HasModifyingTag (ExpResType p a e)
-         , SingI (Ttag (ExpResType p a e))) =>
+         , KnownTernary (Ttag (ExpResType p a e))) =>
         SI a b -> Power p e -> SI (TresS c (ExpResType p a e)) b
 
 instance P.Fractional b =>SIExp a p e b 'Submultiple where
     {-# INLINE (^) #-}
     (^) (SI b) (Power n) = SI (b P.^^ n P.* proxy)
       where
-        proxy = 10 P.^^ toInt (sing :: Sing (Strip (GetMultTag (ExpResType p a e))))
+        proxy = 10 P.^^ fromTernary (Proxy :: Proxy (Strip (GetMultTag (ExpResType p a e))))
 
 instance P.Fractional b =>SIExp a p e b 'Multiple where
     {-# INLINE (^) #-}
     (^) (SI b) (Power n) = SI (b P.^^ n P.* proxy)
       where
-        proxy = 10 P.^^ toInt (sing :: Sing (Strip (GetMultTag (ExpResType p a e))))
+        proxy = 10 P.^^ fromTernary (Proxy :: Proxy (Strip (GetMultTag (ExpResType p a e))))
 
 instance P.Fractional b =>SIExp a p e b 'None where
     {-# INLINE (^) #-}
@@ -202,20 +203,20 @@ instance P.Fractional b =>SIExp a p e b 'None where
 
 class P.Floating b => SISqrt (a :: Unit) b (c :: ModifyingTagType) where
     sqrt :: (c ~ HasModifyingTag (a ^ (P1 % P2))
-         , SingI (Ttag a)) =>
+         , KnownTernary (Ttag a)) =>
         SI a b -> SI (TresS c (a ^ (P1 % P2))) b
 
 instance P.Floating b => SISqrt a b 'Submultiple where
     {-# INLINE sqrt #-}
     sqrt (SI b) = SI (P.sqrt P.$! b P.* proxy)
       where
-        proxy = 10 P.^^ toInt (sing :: Sing (Strip (GetMultTag a)))
+        proxy = 10 P.^^ fromTernary (Proxy :: Proxy (Strip (GetMultTag a)))
 
 instance P.Floating b => SISqrt a b 'Multiple where
     {-# INLINE sqrt #-}
     sqrt (SI b) = SI (P.sqrt P.$! b P.* proxy)
       where
-        proxy = 10 P.^^ toInt (sing :: Sing (Strip (GetMultTag a)))
+        proxy = 10 P.^^ fromTernary (Proxy :: Proxy (Strip (GetMultTag a)))
 
 instance P.Floating b => SISqrt a b 'None where
     {-# INLINE sqrt #-}
@@ -223,10 +224,10 @@ instance P.Floating b => SISqrt a b 'None where
 
 class SIdeTaggable (a :: Unit) b (c :: ModifyingTagType) where
     deTag :: (c ~ HasModifyingTag a
-           , SingI (Ttag a)) =>
+           , KnownTernary (Ttag a)) =>
         SI a b -> SI (TresS c a) b
     unSI :: (c ~ HasModifyingTag a
-           , SingI (Ttag a)) => SI a b -> b
+           , KnownTernary (Ttag a)) => SI a b -> b
     {-# INLINE unSI #-}
     unSI = unSIRaw P.. deTag
 
@@ -234,13 +235,13 @@ instance P.Floating b => SIdeTaggable a b 'Submultiple where
     {-# INLINE deTag #-}
     deTag (SI b) = SI (b P.* proxy)
       where
-        proxy = 10 P.^^ toInt (sing :: Sing (Strip (GetMultTag a)))
+        proxy = 10 P.^^ fromTernary (Proxy :: Proxy (Strip (GetMultTag a)))
 
 instance P.Num b => SIdeTaggable a b 'Multiple where
     {-# INLINE deTag #-}
     deTag (SI b) = SI (b P.* proxy)
       where
-        proxy = 10 P.^ toInt (sing :: Sing (Strip (GetMultTag a)))
+        proxy = 10 P.^ fromTernary (Proxy :: Proxy (Strip (GetMultTag a)))
 
 instance SIdeTaggable a b 'None where
     {-# INLINE deTag #-}
@@ -301,7 +302,7 @@ m7 = Power (-7); m7 :: Power 'False P7
 m8 = Power (-8); m8 :: Power 'False P8
 m9 = Power (-9); m9 :: Power 'False P9
 
-sum :: forall t a b. (P.Num b, P.Foldable t, HasModifyingTag a ~ 'None, SingI (Ttag a)) =>
+sum :: forall t a b. (P.Num b, P.Foldable t, HasModifyingTag a ~ 'None, KnownTernary (Ttag a)) =>
     t (SI a b) -> SI a b
 sum = P.foldr1 (+)
 
